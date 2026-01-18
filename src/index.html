@@ -27,7 +27,7 @@ canvas {
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 
-// PLAYER
+// PLAYER (SIDE MOVEMENT ONLY)
 const player = {
   x: 430,
   y: 520,
@@ -40,11 +40,10 @@ const player = {
 };
 
 let keys = {};
-let orbs = [];
 let boostOrbs = [];
 let enemies = [];
 let stars = [];
-let score = 0;
+let progress = 0;       // 📈 PROGRESSION SCORE
 let baseSpeed = 2;
 let gameOver = false;
 
@@ -66,15 +65,6 @@ document.addEventListener("keydown", e => {
 });
 document.addEventListener("keyup", e => keys[e.key] = false);
 
-function spawnOrb() {
-  orbs.push({
-    x: Math.random() * (canvas.width - 40) + 20,
-    y: -20,
-    r: 10,
-    pulse: Math.random() * Math.PI
-  });
-}
-
 function spawnBoostOrb() {
   boostOrbs.push({
     x: Math.random() * (canvas.width - 40) + 20,
@@ -92,11 +82,10 @@ function spawnEnemy() {
 }
 
 function restart() {
-  score = 0;
+  progress = 0;
   baseSpeed = 2;
   boostTimer = 0;
   boostStacks = 0;
-  orbs = [];
   boostOrbs = [];
   enemies = [];
   player.x = canvas.width / 2 - 20;
@@ -123,36 +112,29 @@ function update() {
 
   updatePlayer();
 
-  if (Math.random() < 0.025) spawnOrb();
   if (Math.random() < 0.012) spawnBoostOrb();
   if (Math.random() < 0.03) spawnEnemy();
 
+  // 🚀 FORWARD SPEED (progression)
   let speedMultiplier = 1 + boostStacks * 0.25;
   let forwardSpeed = baseSpeed * speedMultiplier;
+
+  // 📈 PROGRESSION SCORE
+  progress += forwardSpeed * 0.1;
 
   stars.forEach(s => {
     s.y += s.s * speedMultiplier;
     if (s.y > canvas.height) s.y = 0;
   });
 
-  orbs.forEach(o => { o.y += forwardSpeed; o.pulse += 0.1; });
   boostOrbs.forEach(o => { o.y += forwardSpeed; o.pulse += 0.15; });
   enemies.forEach(e => { e.y += forwardSpeed + 1.5; });
 
   boostTimer = Math.max(0, boostTimer - 1);
   if (boostTimer === 0) boostStacks = 0;
 
-  orbs = orbs.filter(o => o.y < canvas.height + 20);
   boostOrbs = boostOrbs.filter(o => o.y < canvas.height + 20);
   enemies = enemies.filter(e => e.y < canvas.height + 50);
-
-  orbs.forEach((o, i) => {
-    if (collide(o, player)) {
-      orbs.splice(i, 1);
-      score++;
-      baseSpeed += 0.05;
-    }
-  });
 
   boostOrbs.forEach((o, i) => {
     if (collide(o, player)) {
@@ -196,7 +178,7 @@ function draw() {
   ctx.fillStyle = "#88f";
   stars.forEach(s => ctx.fillRect(s.x, s.y, 2, 2));
 
-  // 🔥 BOOST FLAME (behind player)
+  // 🔥 BOOST FLAME
   drawBoostFlame();
 
   // PLAYER
@@ -209,14 +191,6 @@ function draw() {
   ctx.closePath();
   ctx.fill();
   ctx.shadowBlur = 0;
-
-  orbs.forEach(o => {
-    glow("lime", 20);
-    ctx.fillStyle = "lime";
-    ctx.beginPath();
-    ctx.arc(o.x, o.y, o.r + Math.sin(o.pulse) * 2, 0, Math.PI * 2);
-    ctx.fill();
-  });
 
   boostOrbs.forEach(o => {
     glow("yellow", 30);
@@ -235,9 +209,10 @@ function draw() {
   });
   ctx.shadowBlur = 0;
 
+  // 📊 UI
   ctx.fillStyle = "#0ff";
   ctx.font = "22px Orbitron";
-  ctx.fillText("Score: " + score, 20, 32);
+  ctx.fillText("DISTANCE: " + Math.floor(progress), 20, 32);
 
   if (boostStacks > 0) {
     ctx.fillStyle = "yellow";
