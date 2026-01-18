@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en" class=""><head><script>window.livecodes = window.livecodes || {};</script><title>Untitled Project</title><meta name="title" content="Untitled Project"><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0"><link rel="stylesheet" href="./style.css"><script src="https://cdn.jsdelivr.net/npm/es-module-shims@1.10.0/dist/es-module-shims.js" async=""></script><script type="importmap">{
+  "imports": {}
+}</script></head><body>
+
+
+<meta charset="UTF-8">
+<title>Neon Dodge</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body {
+  margin: 0;
+  background: radial-gradient(circle at top, #0f2027, #000);
+  font-family: 'Orbitron', sans-serif;
+}
+canvas {
+  display: block;
+  margin: 20px auto;
+  background: linear-gradient(#020617, #000);
+  border-radius: 20px;
+  box-shadow: 0 0 40px #00ffff55;
+}
+</style>
+
+
+
+<canvas id="game" width="900" height="600"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+// PLAYER
+const player = {
+  x: 430,
+  y: 520,
+  w: 46,
+  h: 46,
+  vx: 0,
+  accel: 1.4,
+  maxSpeed: 9,
+  friction: 0.88
+};
+
+let keys = {};
+let orbs = [];
+let boostOrbs = [];
+let enemies = [];
+let stars = [];
+let score = 0;
+let baseSpeed = 2;
+let gameOver = false;
+
+// BOOST STATE
+let boostTimer = 0;
+let boostStacks = 0;
+
+for (let i = 0; i < 120; i++) {
+  stars.push({
+    x: Math.random() * canvas.width,
+    y: Math.random() * canvas.height,
+    s: Math.random() * 2 + 0.5
+  });
+}
+
+document.addEventListener("keydown", e => {
+  keys[e.key] = true;
+  if (e.key === "r" && gameOver) restart();
+});
+document.addEventListener("keyup", e => keys[e.key] = false);
+
+function spawnOrb() {
+  orbs.push({
+    x: Math.random() * (canvas.width - 40) + 20,
+    y: -20,
+    r: 10,
+    pulse: Math.random() * Math.PI
+  });
+}
+
+function spawnBoostOrb() {
+  boostOrbs.push({
+    x: Math.random() * (canvas.width - 40) + 20,
+    y: -20,
+    r: 12,
+    pulse: Math.random() * Math.PI
+  });
+}
+
+function spawnEnemy() {
+  enemies.push({
+    x: Math.random() * (canvas.width - 40) + 20,
+    y: -40
+  });
+}
+
+function restart() {
+  score = 0;
+  baseSpeed = 2;
+  boostTimer = 0;
+  boostStacks = 0;
+  orbs = [];
+  boostOrbs = [];
+  enemies = [];
+  player.x = canvas.width / 2 - 20;
+  player.vx = 0;
+  gameOver = false;
+}
+
+function updatePlayer() {
+  if (keys["ArrowLeft"]) player.vx -= player.accel;
+  if (keys["ArrowRight"]) player.vx += player.accel;
+
+  player.vx = Math.max(-player.maxSpeed, Math.min(player.maxSpeed, player.vx));
+  player.vx *= player.friction;
+  player.x += player.vx;
+  player.x = Math.max(0, Math.min(canvas.width - player.w, player.x));
+}
+
+function collide(a, b, size = 30) {
+  return Math.abs(a.x - b.x) < size && Math.abs(a.y - b.y) < size;
+}
+
+function update() {
+  if (gameOver) return;
+
+  updatePlayer();
+
+  if (Math.random() < 0.025) spawnOrb();
+  if (Math.random() < 0.012) spawnBoostOrb();
+  if (Math.random() < 0.03) spawnEnemy();
+
+  let speedMultiplier = 1 + boostStacks * 0.25;
+  let forwardSpeed = baseSpeed * speedMultiplier;
+
+  stars.forEach(s => {
+    s.y += s.s * speedMultiplier;
+    if (s.y > canvas.height) s.y = 0;
+  });
+
+  orbs.forEach(o => { o.y += forwardSpeed; o.pulse += 0.1; });
+  boostOrbs.forEach(o => { o.y += forwardSpeed; o.pulse += 0.15; });
+  enemies.forEach(e => { e.y += forwardSpeed + 1.5; });
+
+  boostTimer = Math.max(0, boostTimer - 1);
+  if (boostTimer === 0) boostStacks = 0;
+
+  orbs = orbs.filter(o => o.y < canvas.height + 20);
+  boostOrbs = boostOrbs.filter(o => o.y < canvas.height + 20);
+  enemies = enemies.filter(e => e.y < canvas.height + 50);
+
+  orbs.forEach((o, i) => {
+    if (collide(o, player)) {
+      orbs.splice(i, 1);
+      score++;
+      baseSpeed += 0.05;
+    }
+  });
+
+  boostOrbs.forEach((o, i) => {
+    if (collide(o, player)) {
+      boostOrbs.splice(i, 1);
+      boostStacks++;
+      boostTimer = 240; // 4 seconds
+    }
+  });
+
+  enemies.forEach(e => {
+    if (collide(e, player)) gameOver = true;
+  });
+}
+
+function glow(color, blur) {
+  ctx.shadowColor = color;
+  ctx.shadowBlur = blur;
+}
+
+function drawBoostFlame() {
+  if (boostStacks <= 0) return;
+
+  const flameLength = 18 + boostStacks * 6 + Math.random() * 6;
+  const flameX = player.x + player.w / 2;
+  const flameY = player.y + player.h;
+
+  glow("yellow", 35);
+  ctx.fillStyle = "orange";
+  ctx.beginPath();
+  ctx.moveTo(flameX - 8, flameY);
+  ctx.lineTo(flameX, flameY + flameLength);
+  ctx.lineTo(flameX + 8, flameY);
+  ctx.closePath();
+  ctx.fill();
+  ctx.shadowBlur = 0;
+}
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  ctx.fillStyle = "#88f";
+  stars.forEach(s => ctx.fillRect(s.x, s.y, 2, 2));
+
+  // 🔥 BOOST FLAME (behind player)
+  drawBoostFlame();
+
+  // PLAYER
+  glow("#00ffff", 25);
+  ctx.fillStyle = "#00ffff";
+  ctx.beginPath();
+  ctx.moveTo(player.x + 23, player.y);
+  ctx.lineTo(player.x, player.y + 46);
+  ctx.lineTo(player.x + 46, player.y + 46);
+  ctx.closePath();
+  ctx.fill();
+  ctx.shadowBlur = 0;
+
+  orbs.forEach(o => {
+    glow("lime", 20);
+    ctx.fillStyle = "lime";
+    ctx.beginPath();
+    ctx.arc(o.x, o.y, o.r + Math.sin(o.pulse) * 2, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  boostOrbs.forEach(o => {
+    glow("yellow", 30);
+    ctx.fillStyle = "yellow";
+    ctx.beginPath();
+    ctx.arc(o.x, o.y, o.r + Math.sin(o.pulse) * 3, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  enemies.forEach(e => {
+    glow("red", 25);
+    ctx.fillStyle = "red";
+    ctx.beginPath();
+    ctx.arc(e.x, e.y, 16, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.shadowBlur = 0;
+
+  ctx.fillStyle = "#0ff";
+  ctx.font = "22px Orbitron";
+  ctx.fillText("Score: " + score, 20, 32);
+
+  if (boostStacks > 0) {
+    ctx.fillStyle = "yellow";
+    ctx.fillText("BOOST x" + boostStacks, canvas.width - 200, 32);
+  }
+
+  if (gameOver) {
+    ctx.fillStyle = "#ff004c";
+    ctx.font = "48px Orbitron";
+    ctx.fillText("GAME OVER", canvas.width / 2 - 170, 280);
+    ctx.font = "20px Orbitron";
+    ctx.fillText("Press R to Restart", canvas.width / 2 - 110, 330);
+  }
+}
+
+function loop() {
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+
+
+
+<script src="./script.js"></script></body></html>
