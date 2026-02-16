@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Brainrot Dodge</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="layout">
+      <section class="hud">
+        <h1>🧠 Brainrot Dodge</h1>
+        <p class="tagline">Survive the feed. Dodge the cringe.</p>
+        <div class="stats">
+          <p>Score: <span id="score">0</span></p>
+          <p>Level: <span id="level">1</span></p>
+          <p>Lives: <span id="lives">3</span></p>
+          <p>Best: <span id="best">0</span></p>
+        </div>
+        <p class="hint">Move with <kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd>.</p>
+        <button id="startBtn">Start / Restart</button>
+      </section>
+
+      <section class="game-shell" aria-label="Brainrot game area">
+        <canvas id="gameCanvas" width="540" height="720"></canvas>
+        <div id="overlay" class="overlay">Press Start to begin</div>
+      </section>
+    </main>
+
+    <script src="script.js"></script>
+  </body>
+</html>
